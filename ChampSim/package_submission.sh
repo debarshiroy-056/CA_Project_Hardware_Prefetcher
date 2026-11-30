@@ -1,53 +1,39 @@
 #!/bin/bash
 
-# Exit immediately if a command exits with a non-zero status
-set -e
+# REPLACE 'X' WITH YOUR ACTUAL PROJECT NUMBER!
+PROJECT_NO="X"
+DIR_NAME="GroupNo_49_ProjectNo_${PROJECT_NO}"
+ZIP_NAME="${DIR_NAME}.zip"
 
-SUBMISSION_DIR="Group23_Project3"
+echo "Creating submission directory: $DIR_NAME..."
+mkdir -p $DIR_NAME
 
-echo "Creating submission directory: $SUBMISSION_DIR"
-mkdir -p "$SUBMISSION_DIR"
+# 1. Core Deliverables (Report, PPT, README, CSV)
+cp CA_Project_Report.pdf CA_Project_PPT.pdf endsem_evaluation_metrics.csv README.md $DIR_NAME/ 2>/dev/null
 
-echo "Copying configuration files..."
-cp *_config.json "$SUBMISSION_DIR/"
+# 2. Python Scripts & Plots
+cp parse_endsem_metrics.py plot_*.py $DIR_NAME/
+cp -r plots $DIR_NAME/
 
-echo "Copying automation and analysis scripts..."
-cp run_*.sh "$SUBMISSION_DIR/"
-cp parse_results.py plot_results.py plot_mpki.py plot_acc_cov.py plot_dram.py analyze_accesses.py "$SUBMISSION_DIR/"
+# 3. Configuration Files & Run Scripts
+cp *_config.json run_*.sh config.sh $DIR_NAME/
 
-echo "Copying data, access samples, and plots..."
-cp simulation_summary.csv sample_fotonik3d.csv sample_bfscc.csv sample_xalancbmk.csv "$SUBMISSION_DIR/"
-cp -r plots "$SUBMISSION_DIR/"
+# 4. Modified Source Code (Prefetchers)
+mkdir -p $DIR_NAME/source_code/improved_stride
+cp prefetcher/improved_stride/* $DIR_NAME/source_code/improved_stride/
+cp prefetcher/spp_dev/spp_dev.cc $DIR_NAME/source_code/spp_dev_patched.cc
 
-echo "Copying modified source code (Deliverable 3)..."
-mkdir -p "$SUBMISSION_DIR/prefetcher/no"
-cp prefetcher/no/no.cc "$SUBMISSION_DIR/prefetcher/no/"
+# 5. One Representative Log File
+mkdir -p $DIR_NAME/sample_log
+# Grabbing just one small log file from the baseline results
+find results_baseline -name "*.txt" | head -n 1 | xargs -I {} cp {} $DIR_NAME/sample_log/
 
-echo "Copying README documentation..."
-cp README.md "$SUBMISSION_DIR/"
+# 6. Zip the directory (excluding any hidden OS files)
+echo "Zipping files into $ZIP_NAME..."
+zip -r $ZIP_NAME $DIR_NAME -x "*.DS_Store"
 
-echo "Fetching PDF reports from Downloads..."
+# 7. Clean up the temporary folder
+rm -rf $DIR_NAME
 
-# Check and move the Overleaf Report
-if [ -f "$HOME/Downloads/CA_Project_Report.pdf" ]; then
-    mv "$HOME/Downloads/CA_Project_Report.pdf" "$SUBMISSION_DIR/${SUBMISSION_DIR}_Report.pdf"
-    echo "  -> Successfully moved CA_Project_Report.pdf"
-else
-    echo "  -> [WARNING]: CA_Project_Report.pdf not found in Downloads. Please drop it into $SUBMISSION_DIR manually."
-fi
-
-# Check and move the Overleaf Presentation
-if [ -f "$HOME/Downloads/CA_Project_PPT.pdf" ]; then
-    mv "$HOME/Downloads/CA_Project_PPT.pdf" "$SUBMISSION_DIR/${SUBMISSION_DIR}_Presentation.pdf"
-    echo "  -> Successfully moved CA_Project_PPT.pdf"
-else
-    echo "  -> [WARNING]: CA_Project_PPT.pdf not found in Downloads. Please drop it into $SUBMISSION_DIR manually."
-fi
-
-echo "Packaging the final ZIP archive..."
-zip -r "${SUBMISSION_DIR}.zip" "$SUBMISSION_DIR"
-
-echo ""
-echo "====================================================="
-echo "Success! ${SUBMISSION_DIR}.zip is ready for upload."
-echo "====================================================="
+echo "Success! Your submission file $ZIP_NAME is ready."
+echo "Please verify its contents using: unzip -l $ZIP_NAME"

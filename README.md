@@ -80,35 +80,58 @@ source venv/bin/activate
 pip install pandas matplotlib numpy
 ```
 
-## 2. Build the Simulator
+## 2. Workloads & Trace Download
+
+Simulation traces are not included in this repository because of their file sizes. Download the required files from the [ChampSim Workload Traces Google Drive folder](https://drive.google.com/drive/folders/1KiRZHRw811E1-zjIWy3AaBfZQnW4kQA_) and place them in the repository's `traces/` directory.
+
+### SPEC CPU2017
+
+- `603.bwaves_s-891B.champsimtrace.xz`
+- `605.mcf_s-1554B.champsimtrace.xz`
+- `619.lbm_s-2676B.champsimtrace.xz`
+- `620.omnetpp_s-874B.champsimtrace.xz`
+- `623.xalancbmk_s-10B.champsimtrace.xz`
+- `649.fotonik3d_s-1176B.champsimtrace.xz`
+
+### Ligra Graph Analytics
+
+- `ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_15500M.length_250M.champsimtrace.xz`
+- `ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_24000M.length_250M.champsimtrace.xz`
+- `ligra_Triangle.com-lj.ungraph.gcc_6.3.0_O3.drop_25000M.length_250M.champsimtrace.xz`
+
+### Optional: LLM Inference (Mid-Sem)
+
+- `llama2.c-stories15M.1.champsimtrace.gz`
+
+## 3. Build the Simulator
 
 The project includes seven prefetcher configurations, each defined by a JSON config and built into a separate binary in the `bin/` directory.
 
-### 2.1 Baseline (No Prefetching)
+### 3.1 Baseline (No Prefetching)
 
 ```bash
 ./config.sh baseline_config.json && make
 ```
 
-### 2.2 AMPM Prefetcher
+### 3.2 AMPM Prefetcher
 
 ```bash
 ./config.sh ampm_config.json && make
 ```
 
-### 2.3 Stride Prefetcher (`ip_stride`)
+### 3.3 Stride Prefetcher (`ip_stride`)
 
 ```bash
 ./config.sh stride_config.json && make
 ```
 
-### 2.4 Feedback-Directed Stride (`improved_stride`)
+### 3.4 Feedback-Directed Stride (`improved_stride`)
 
 ```bash
 ./config.sh improved_stride_config.json && make
 ```
 
-### 2.5 SPP Prefetcher (`spp_dev`)
+### 3.5 SPP Prefetcher (`spp_dev`)
 
 Before compiling SPP, bypass its table-full assertion:
 
@@ -117,13 +140,13 @@ perl -pi -e 's/assert\(0\);/\/\/ bypassed assert/g' prefetcher/spp_dev/spp_dev.c
 ./config.sh spp_dev_config.json && make
 ```
 
-### 2.6 Berti Prefetcher
+### 3.6 Berti Prefetcher
 
 ```bash
 ./config.sh berti_config.json && make
 ```
 
-### 2.7 Pythia Prefetcher
+### 3.7 Pythia Prefetcher
 
 ```bash
 ./config.sh pythia_config.json && make
@@ -131,7 +154,7 @@ perl -pi -e 's/assert\(0\);/\/\/ bypassed assert/g' prefetcher/spp_dev/spp_dev.c
 
 All successful builds are stored under the `bin/` directory.
 
-## 3. Run Simulations
+## 4. Run Simulations
 
 To avoid memory pressure and excessive swapping on an 8 GB host, execute the provided shell scripts sequentially. In particular, `603.bwaves` and `605.mcf` can consume more than 2.5 GB RAM each; running jobs in parallel can trigger macOS memory pressure failures (`Abort trap: 6`).
 
@@ -155,7 +178,7 @@ Run each batch sequentially:
 
 Simulation outputs are written to their respective `results_<config>/` directories.
 
-## 4. Extract Results & Compute Metrics
+## 5. Extract Results & Compute Metrics
 
 After the simulation runs finish, extract the raw ChampSim output into a structured CSV summary:
 
@@ -171,7 +194,7 @@ This generates `endsem_evaluation_metrics.csv` using the following metric defini
 - **IPC Speedup:** `IPC_prefetch / IPC_baseline`
 - **Memory Traffic:** Extracted directly from `LLC TOTAL MISS` as a 1:1 proxy for DRAM accesses in this single-core topology
 
-## 5. Generate Visualizations
+## 6. Generate Visualizations
 
 The repository includes plotting scripts built with `pandas` and `matplotlib` (configured with **Times New Roman** academic styling). These scripts save high-resolution figures at 300 DPI.
 
@@ -192,7 +215,7 @@ The generated charts are saved in the `plots/` directory:
 - `pf_coverage.png`
 - `dram_traffic.png`
 
-## 6. Memory Access Characterization
+## 7. Memory Access Characterization
 
 To explain why each prefetcher succeeds or fails on specific workloads, the baseline L2 prefetcher hook (`prefetcher/no/no.cc`) is instrumented to dump a bounded post-warmup sample of 50,000 L2 demand load accesses (`AccessOrder, LoadPC, CacheLineAddr, Hit`).
 
@@ -210,12 +233,12 @@ python3 analyze_accesses.py sample_bfscc.csv
 python3 analyze_accesses.py sample_xalancbmk.csv
 ```
 
-## 7. Expected Anomalies and Edge Cases
+## 8. Expected Anomalies and Edge Cases
 
-- **SPP Internal Assertion:** Apply the SPP patch in Section 2.5 before running heavy workloads.
+- **SPP Internal Assertion:** Apply the SPP patch in Section 3.5 before running heavy workloads.
 - **Memory Pressure:** Incomplete runs under host memory limits should be rerun sequentially and checked before plotting.
 
-## 8. Quick Start
+## 9. Quick Start
 
 To reproduce the full workflow in order:
 
